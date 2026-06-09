@@ -4,39 +4,45 @@ struct ConsoleView: View {
     @ObservedObject var terminalViewModel: TerminalViewModel
     @State private var inputText = ""
     @EnvironmentObject private var themeManager: ThemeManager
-    
+
     var body: some View {
         VStack(spacing: 0) {
-            // Output area
+            // Output area: one block per command, Warp-style
             ScrollView {
                 ScrollViewReader { proxy in
-                    LazyVStack(alignment: .leading, spacing: 4) {
-                        ForEach(terminalViewModel.output) { output in
-                            Text(output.content)
-                                .font(.system(size: 12, design: .monospaced))
-                                .foregroundColor(color(for: output.type))
-                                .textSelection(.enabled)
-                                .padding(.horizontal, 12)
-                                .id(output.id)
+                    LazyVStack(alignment: .leading, spacing: 8) {
+                        ForEach(terminalViewModel.blocks) { block in
+                            CommandBlockView(
+                                block: block,
+                                onCancel: {
+                                    terminalViewModel.cancelExecution(of: block)
+                                },
+                                onIntrospect: {
+                                    Task {
+                                        await terminalViewModel.introspect(block)
+                                    }
+                                }
+                            )
+                            .id(block.id)
                         }
                     }
-                    .padding(.vertical, 12)
-                    .onChange(of: terminalViewModel.output) { output in
-                        if !output.isEmpty {
+                    .padding(12)
+                    .onChange(of: terminalViewModel.blocks.count) { _ in
+                        if let lastBlock = terminalViewModel.blocks.last {
                             withAnimation {
-                                proxy.scrollTo(output.last?.id, anchor: .bottom)
+                                proxy.scrollTo(lastBlock.id, anchor: .bottom)
                             }
                         }
                     }
                 }
             }
-            
+
             // Input area
             HStack(spacing: 8) {
                 Text("$")
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundColor(themeManager.currentTheme.secondaryTextColor)
-                
+
                 TextField("Enter command", text: $inputText)
                     .textFieldStyle(PlainTextFieldStyle())
                     .font(.system(size: 12, design: .monospaced))
@@ -55,26 +61,13 @@ struct ConsoleView: View {
             )
         }
     }
-    
-    private func color(for outputType: TerminalOutput.OutputType) -> Color {
-        switch outputType {
-        case .input:
-            return themeManager.currentTheme.textColor
-        case .command:
-            return Color.blue
-        case .output:
-            return themeManager.currentTheme.textColor
-        case .error:
-            return Color.red
-        }
-    }
-    
+
     private func handleSubmit() {
         guard !inputText.isEmpty else { return }
-        
+
         let originalInput = inputText
         inputText = "" // Clear input immediately
-        
+
         if isDirectCommand(originalInput) {
             // For direct shell commands, execute immediately
             terminalViewModel.executeShellCommand(originalInput)
@@ -97,14 +90,14 @@ struct ConsoleView: View {
             }
         }
     }
-    
+
     private func isDirectCommand(_ input: String) -> Bool {
         let shellCommands = ["ls", "cd", "pwd", "cp", "mv", "rm", "mkdir", "touch", "cat", "grep", "find", "chmod", "chown", "sudo"]
         let shellOperators = ["|", ">", ">>", "<", "&&", "||", ";"]
-        
+
         let words = input.split(separator: " ")
         guard let firstWord = words.first else { return false }
-        
+
         return shellCommands.contains(String(firstWord)) ||
                shellOperators.contains { input.contains($0) }
     }
