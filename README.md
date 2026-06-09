@@ -9,6 +9,9 @@ https://github.com/user-attachments/assets/840cca49-04c1-4c75-a7a4-09b2c291d313
 
 -   **AI-Powered Command Suggestions:** Get intelligent suggestions for shell commands based on natural language input.
 -   **Command Execution:** Execute suggested commands or directly enter shell commands.
+-   **Command Blocks:** Each command and its output is grouped into a block (similar to Warp) with live streaming output, status, duration and a cancel button.
+-   **Terminal-Aware AI:** Recent commands *and their output* are included in the local model's context window, so suggestions and answers take the session into account.
+-   **Live Introspection:** Ask the local model what a command is doing while it is still running (or why it failed — failed blocks are explained automatically), all powered by local models via Ollama.
 -   **Multiple Tabs:** Manage multiple terminal sessions with a tabbed interface.
 -   **Customizable Themes:** Switch between light and dark themes.
 -   **Debug Panel:** View Ollama debug logs for insights into AI interactions.
